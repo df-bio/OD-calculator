@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OD Calculator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #F5F3EE;
+    --surface:  #FFFFFF;
+    --border:   #D6D0C4;
+    --text:     #1A1814;
+    --muted:    #7A756B;
+    --accent:   #2D6A4F;
+    --accent-l: #D8EDDF;
+    --inp-bg:   #FDFBF7;
+    --inp-bdr:  #C8C0B0;
+    --yellow:   #FFFBE6;
+    --yellow-b: #E8D96A;
+    --green:    #D8EDDF;
+    --green-b:  #2D6A4F;
+    --final-bg: #2D6A4F;
+    --final-fg: #FFFFFF;
+    --radius:   6px;
+    --mono:     'JetBrains Mono', monospace;
+    --sans:     'Syne', sans-serif;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 20px 16px 32px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    width: 100%;
+    max-width: 380px;
+    overflow: hidden;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.07);
+  }
+
+  /* ── Header ── */
+  .card-header {
+    background: var(--text);
+    padding: 14px 18px 12px;
+  }
+  .card-header h1 {
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #FFFFFF;
+  }
+  .card-header p {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: rgba(255,255,255,0.5);
+    margin-top: 2px;
+  }
+
+  /* ── Body ── */
+  .card-body { padding: 16px 18px; }
+
+  /* ── Section label ── */
+  .section-label {
+    font-family: var(--sans);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 14px 0 6px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-label:first-child { margin-top: 0; }
+
+  /* ── Input rows ── */
+  .input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+  .input-row label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text);
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .input-row .rep-tag {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--muted);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 1px 5px;
+    flex-shrink: 0;
+  }
+  input[type="number"] {
+    width: 90px;
+    height: 30px;
+    background: var(--yellow);
+    border: 1px solid var(--yellow-b);
+    border-radius: var(--radius);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    text-align: right;
+    padding: 0 10px;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    -moz-appearance: textfield;
+    flex-shrink: 0;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  input[type="number"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(45,106,79,0.15);
+  }
+  input[type="number"].dilution {
+    background: var(--yellow);
+    width: 90px;
+  }
+
+  /* ── Divider ── */
+  .divider { height: 1px; background: var(--border); margin: 14px 0; }
+
+  /* ── Output rows ── */
+  .out-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+  .out-row .out-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    flex: 1;
+  }
+  .out-val {
+    width: 90px;
+    height: 28px;
+    background: var(--green);
+    border: 1px solid #A8D5B5;
+    border-radius: var(--radius);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--green-b);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 10px;
+    flex-shrink: 0;
+  }
+
+  /* ── Final result ── */
+  .final-block {
+    background: var(--final-bg);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .final-block .final-label {
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.75);
+    line-height: 1.3;
+  }
+  .final-block .final-label span {
+    display: block;
+    font-size: 9px;
+    font-family: var(--mono);
+    font-weight: 400;
+    color: rgba(255,255,255,0.45);
+    margin-top: 1px;
+  }
+  .final-val {
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 700;
+    color: #FFFFFF;
+    letter-spacing: -0.02em;
+  }
+
+  /* ── Reset note ── */
+  .reset-note {
+    margin-top: 12px;
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.5;
+  }
+  .reset-btn {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 5px 14px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .reset-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Flash animation on output update */
+  @keyframes flash {
+    0%   { opacity: 0.4; }
+    100% { opacity: 1; }
+  }
+  .flash { animation: flash 0.25s ease-out; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="card-header">
+    <h1>OD Blank-Corrected Calculator</h1>
+    <p>( Culture avg − Media avg ) × Dilution factor</p>
+  </div>
+
+  <div class="card-body">
+
+    <!-- MEDIA -->
+    <div class="section-label">Media blanks</div>
+    <div class="input-row">
+      <span class="rep-tag">R1</span>
+      <label>Media replicate 1</label>
+      <input type="number" id="m1" placeholder="—" step="any">
+    </div>
+    <div class="input-row">
+      <span class="rep-tag">R2</span>
+      <label>Media replicate 2</label>
+      <input type="number" id="m2" placeholder="—" step="any">
+    </div>
+    <div class="input-row">
+      <span class="rep-tag">R3</span>
+      <label>Media replicate 3</label>
+      <input type="number" id="m3" placeholder="—" step="any">
+    </div>
+
+    <!-- CULTURE -->
+    <div class="section-label">Culture samples</div>
+    <div class="input-row">
+      <span class="rep-tag">R1</span>
+      <label>Culture replicate 1</label>
+      <input type="number" id="c1" placeholder="—" step="any">
+    </div>
+    <div class="input-row">
+      <span class="rep-tag">R2</span>
+      <label>Culture replicate 2</label>
+      <input type="number" id="c2" placeholder="—" step="any">
+    </div>
+    <div class="input-row">
+      <span class="rep-tag">R3</span>
+      <label>Culture replicate 3</label>
+      <input type="number" id="c3" placeholder="—" step="any">
+    </div>
+
+    <!-- DILUTION -->
+    <div class="section-label">Dilution</div>
+    <div class="input-row">
+      <label>Dilution factor</label>
+      <input type="number" id="dil" class="dilution" placeholder="1" step="any" min="0">
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- OUTPUTS -->
+    <div class="out-row">
+      <span class="out-label">Media average</span>
+      <span class="out-val" id="out-media">—</span>
+    </div>
+    <div class="out-row">
+      <span class="out-label">Culture average</span>
+      <span class="out-val" id="out-culture">—</span>
+    </div>
+    <div class="out-row">
+      <span class="out-label">Net OD (Culture − Media)</span>
+      <span class="out-val" id="out-net">—</span>
+    </div>
+
+    <!-- FINAL -->
+    <div class="final-block">
+      <div class="final-label">
+        Final OD
+        <span>Net × Dilution factor</span>
+      </div>
+      <div class="final-val" id="out-final">—</div>
+    </div>
+
+    <!-- RESET -->
+    <div class="reset-note">
+      <button class="reset-btn" onclick="resetAll()">↺ Reset all inputs</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const ids = ['m1','m2','m3','c1','c2','c3','dil'];
+  ids.forEach(id => document.getElementById(id).addEventListener('input', calculate));
+
+  function avg(vals) {
+    const nums = vals.map(v => parseFloat(v)).filter(v => !isNaN(v));
+    if (nums.length === 0) return null;
+    return nums.reduce((a, b) => a + b, 0) / nums.length;
+  }
+
+  function fmt(n) {
+    if (n === null) return '—';
+    return n.toFixed(3);
+  }
+
+  function flash(el) {
+    el.classList.remove('flash');
+    void el.offsetWidth;
+    el.classList.add('flash');
+  }
+
+  function calculate() {
+    const mediaAvg   = avg([v('m1'), v('m2'), v('m3')]);
+    const cultureAvg = avg([v('c1'), v('c2'), v('c3')]);
+    const dilRaw     = parseFloat(v('dil'));
+    const dilution   = isNaN(dilRaw) ? 1 : dilRaw;
+
+    const net   = (mediaAvg !== null && cultureAvg !== null) ? cultureAvg - mediaAvg : null;
+    const final = (net !== null) ? net * dilution : null;
+
+    set('out-media',   fmt(mediaAvg));
+    set('out-culture', fmt(cultureAvg));
+    set('out-net',     fmt(net));
+
+    const finalEl = document.getElementById('out-final');
+    finalEl.textContent = fmt(final);
+    flash(finalEl);
+  }
+
+  function v(id) { return document.getElementById(id).value; }
+
+  function set(id, val) {
+    const el = document.getElementById(id);
+    el.textContent = val;
+  }
+
+  function resetAll() {
+    ids.forEach(id => { document.getElementById(id).value = ''; });
+    ['out-media','out-culture','out-net'].forEach(id => {
+      document.getElementById(id).textContent = '—';
+    });
+    document.getElementById('out-final').textContent = '—';
+  }
+</script>
+</body>
+</html>
